@@ -145,7 +145,12 @@ prompt_pure_preprompt_render() {
 	# Git branch and dirty status info.
 	typeset -gA prompt_pure_vcs_info
 	if [[ -n $prompt_pure_vcs_info[branch] ]]; then
-		preprompt_parts+=("%F{$git_color}"'${prompt_pure_vcs_info[branch]}'"%F{$git_dirty_color}"'${prompt_pure_git_dirty}%f')
+		local branch_display="%F{$git_color}\${prompt_pure_vcs_info[branch]}"
+		if [[ -n $prompt_pure_vcs_info[sha] ]]; then
+		  branch_display+=" %F{$prompt_pure_colors[git:sha]}@\${prompt_pure_vcs_info[sha]}"
+		fi
+		branch_display+="%F{$git_dirty_color}\${prompt_pure_git_dirty}%f"
+		preprompt_parts+=("${(e)branch_display}")
 	fi
 	# Git action (for example, merge).
 	if [[ -n $prompt_pure_vcs_info[action] ]]; then
@@ -279,8 +284,8 @@ prompt_pure_async_vcs_info() {
 	# Only export four message variables from `vcs_info`.
 	zstyle ':vcs_info:*' max-exports 3
 	# Export branch (%b), Git toplevel (%R), action (rebase/cherry-pick) (%a)
-	zstyle ':vcs_info:git*' formats '%b' '%R' '%a'
-	zstyle ':vcs_info:git*' actionformats '%b' '%R' '%a'
+	zstyle ':vcs_info:git*' formats '%b' '%R' '%a' '%c'
+	zstyle ':vcs_info:git*' actionformats '%b' '%R' '%a' '%c'
 
 	vcs_info
 
@@ -289,6 +294,7 @@ prompt_pure_async_vcs_info() {
 	info[branch]=${vcs_info_msg_0_//\%/%%}
 	info[top]=$vcs_info_msg_1_
 	info[action]=$vcs_info_msg_2_
+	info[sha]=$(git rev-parse --short HEAD 2>/dev/null)
 
 	print -r - ${(@kvq)info}
 }
@@ -561,6 +567,7 @@ prompt_pure_async_callback() {
 			prompt_pure_vcs_info[branch]=$info[branch]
 			prompt_pure_vcs_info[top]=$info[top]
 			prompt_pure_vcs_info[action]=$info[action]
+			prompt_pure_vcs_info[sha]=$info[sha]
 
 			do_render=1
 			;;
@@ -835,6 +842,7 @@ prompt_pure_setup() {
 		user                 242
 		user:root            default
 		virtualenv           242
+		git:sha              blue
 	)
 	prompt_pure_colors=("${(@kv)prompt_pure_colors_default}")
 
